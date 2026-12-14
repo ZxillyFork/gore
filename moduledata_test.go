@@ -79,6 +79,24 @@ func TestModuledata(t *testing.T) {
 	}
 }
 
+func TestGo127PCLNSubtables(t *testing.T) {
+	for _, arch := range []string{"386", "amd64"} {
+		t.Run(arch, func(t *testing.T) {
+			f, err := Open(filepath.Join("testdata", "gold", "gold-linux-"+arch+"-1.27.0"))
+			require.NoError(t, err)
+			defer f.Close()
+			md, err := f.Moduledata()
+			require.NoError(t, err)
+			prev := f.GetPCLNTableAddr()
+			for _, tab := range []ModuleDataSection{md.Funcnametab(), md.Cutab(), md.Filetab(), md.Pctab(), md.PCLNTab()} {
+				require.Greater(t, tab.Address, prev)
+				require.Positive(t, tab.Length)
+				prev = tab.Address
+			}
+		})
+	}
+}
+
 func TestValidWasmModuledata(t *testing.T) {
 	valid := moduledata{
 		PCLNTabAddr:  8,
